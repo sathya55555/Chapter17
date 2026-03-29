@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constrained Optimization — Lecture 17</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #7c6af7;
+    --accent2: #f7a26a;
+    --accent3: #6af7c8;
+    --accent4: #f76a6a;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --glow: rgba(124,106,247,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    padding: 64px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+  .lecture-tag {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .lecture-tag::before { content: ''; display: inline-block; width: 24px; height: 1px; background: var(--accent); }
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(36px, 5vw, 60px);
+    line-height: 1.1;
+    color: #fff;
+    letter-spacing: -1px;
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  .subtitle {
+    font-family: 'Syne', sans-serif;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  /* NAV PILLS */
+  .nav-pills {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 48px;
+  }
+  .pill {
+    padding: 6px 16px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--muted);
+    text-decoration: none;
+    display: inline-block;
+  }
+  .pill:hover, .pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(124,106,247,0.4);
+  }
+
+  /* SECTIONS */
+  section {
+    margin-bottom: 72px;
+    scroll-margin-top: 20px;
+  }
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(22px, 3vw, 32px);
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* CONCEPT CARD */
+  .concept-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .concept-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 3px 0 0 3px;
+  }
+  .concept-card.orange::before { background: var(--accent2); }
+  .concept-card.green::before { background: var(--accent3); }
+  .concept-card.red::before { background: var(--accent4); }
+
+  .card-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .concept-card.orange .card-label { color: var(--accent2); }
+  .concept-card.green .card-label { color: var(--accent3); }
+  .concept-card.red .card-label { color: var(--accent4); }
+
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+  .card-body { color: var(--muted); line-height: 1.8; font-size: 13px; }
+  .card-body strong { color: var(--text); }
+
+  /* MATH DISPLAY */
+  .math-block {
+    background: #0d0d14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 14px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent3);
+    letter-spacing: 0.3px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .math-block .comment { color: #444460; }
+
+  /* TWO-COL */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .three-col { grid-template-columns: 1fr; } }
+
+  /* CANVAS WIDGET */
+  .widget {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .widget-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .widget-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .widget-body { padding: 20px; }
+  canvas {
+    display: block;
+    border-radius: 8px;
+    width: 100%;
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    margin-top: 16px; align-items: center;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    background: var(--border);
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    width: 140px;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(124,106,247,0.5);
+    cursor: pointer;
+  }
+  .val-display {
+    font-size: 11px;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    min-width: 40px;
+  }
+  .ctrl-row { display: flex; align-items: center; gap: 8px; }
+
+  /* TOGGLE BUTTON */
+  .toggle-btn {
+    padding: 7px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 700;
+  }
+  .toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .toggle-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* INFO BOX */
+  .info-row {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .info-chip {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+  .chip-purple { background: rgba(124,106,247,0.15); color: var(--accent); border: 1px solid rgba(124,106,247,0.3); }
+  .chip-orange { background: rgba(247,162,106,0.12); color: var(--accent2); border: 1px solid rgba(247,162,106,0.25); }
+  .chip-green { background: rgba(106,247,200,0.1); color: var(--accent3); border: 1px solid rgba(106,247,200,0.2); }
+  .chip-red { background: rgba(247,106,106,0.12); color: var(--accent4); border: 1px solid rgba(247,106,106,0.25); }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-family: 'Syne', sans-serif; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-line { width: 20px; height: 2px; flex-shrink: 0; }
+  .legend-dash { width: 20px; height: 2px; background: repeating-linear-gradient(to right, currentColor 0, currentColor 4px, transparent 4px, transparent 8px); }
+
+  /* SUMMARY GRID */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .summary-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .summary-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .tile-icon { font-size: 28px; margin-bottom: 10px; }
+  .tile-title { font-family: 'DM Serif Display', serif; font-size: 16px; color: #fff; margin-bottom: 6px; }
+  .tile-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  /* SEPARATOR */
+  .sep { height: 1px; background: var(--border); margin: 32px 0; }
+
+  /* CALLOUT */
+  .callout {
+    border: 1px solid rgba(124,106,247,0.3);
+    background: rgba(124,106,247,0.07);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 20px 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .callout strong { color: var(--accent); }
+  .callout.orange { border-color: rgba(247,162,106,0.3); background: rgba(247,162,106,0.07); }
+  .callout.orange strong { color: var(--accent2); }
+  .callout.green { border-color: rgba(106,247,200,0.25); background: rgba(106,247,200,0.06); }
+  .callout.green strong { color: var(--accent3); }
+
+  /* STEP FLOW */
+  .steps { display: flex; flex-direction: column; gap: 2px; }
+  .step { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .step:last-child { border-bottom: none; }
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--accent);
+    min-width: 32px;
+    line-height: 1;
+    margin-top: 2px;
+  }
+  .step-content h4 { font-family: 'DM Serif Display', serif; font-size: 16px; color: #fff; margin-bottom: 4px; }
+  .step-content p { font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 0;
+    text-align: center;
+    font-size: 11px;
+    color: #33334a;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 1px;
+    margin-top: 60px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="lecture-tag">Lecture 17 — 09 March 2026</div>
+    <h1>Constrained<br><em>Optimization</em></h1>
+    <div class="subtitle">Feasible Directions · Lagrange Multipliers · Sensitivity · Inequality Constraints</div>
+  </header>
+
+  <nav class="nav-pills">
+    <a class="pill active" href="#sec1">Feasible Dirs</a>
+    <a class="pill" href="#sec2">First-Order</a>
+    <a class="pill" href="#sec3">Regular Points</a>
+    <a class="pill" href="#sec4">Lagrange Mult.</a>
+    <a class="pill" href="#sec5">Lagrange Fn</a>
+    <a class="pill" href="#sec6">Sensitivity</a>
+    <a class="pill" href="#sec7">Inequality</a>
+  </nav>
+
+  <!-- ===== SECTION 1: FEASIBLE DIRECTIONS ===== -->
+  <section id="sec1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>Feasible Directions</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="concept-card">
+          <div class="card-label">Definition</div>
+          <div class="card-title">Feasible Direction</div>
+          <div class="card-body">
+            Given a feasible point <strong>x* ∈ Ω</strong>, a direction <strong>d</strong> is called a <strong>feasible direction</strong> at x* if there exists α̅ > 0 such that:<br><br>
+            <strong>x* + αd ∈ Ω</strong> for all α ∈ [0, α̅]<br><br>
+            In plain terms: you can take small steps along direction <strong>d</strong> and stay inside the feasible set Ω.
+          </div>
+          <div class="math-block">x* + α·d ∈ Ω,  ∀α ∈ [0, ᾱ]</div>
+        </div>
+        <div class="callout">
+          <strong>Intuition:</strong> If you're standing at a feasible point, a feasible direction is any direction you can walk in (even a tiny bit) and still remain in the feasible set. On the interior of Ω, every direction is feasible. On the boundary, only some directions are feasible.
+        </div>
+      </div>
+      <div>
+        <div class="widget">
+          <div class="widget-header">
+            <span class="widget-title">Interactive — Feasible Directions at x*</span>
+          </div>
+          <div class="widget-body">
+            <canvas id="feasCanvas" height="280"></canvas>
+            <div class="controls">
+              <div class="ctrl-group">
+                <div class="ctrl-label">Drag x* on boundary</div>
+              </div>
+            </div>
+            <div class="info-row" id="feasInfo">
+              <div class="chip-purple" id="feasChip">Hover canvas to explore</div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#7c6af7"></div>Feasible set Ω</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f7a26a"></div>x* (boundary)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#6af7c8"></div>Feasible direction</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f76a6a"></div>Infeasible direction</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 2: FIRST ORDER FEASIBLE ===== -->
+  <section id="sec2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>First-Order Feasible Directions</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="concept-card orange">
+      <div class="card-label">Definition</div>
+      <div class="card-title">First-Order Feasible Direction</div>
+      <div class="card-body">
+        For a point x* and constraint set defined by <strong>h(x) = 0</strong>, direction <strong>d</strong> is a <em>first-order feasible direction</em> if:<br><br>
+        <strong>∇h(x*)ᵀ · d = 0</strong><br><br>
+        That is, <strong>d lies in the null space of the constraint Jacobian</strong> — it doesn't violate the linearized constraint at x*.
+      </div>
+      <div class="math-block">∇h(x*)ᵀ d = 0  <span class="comment">// d is in null space of ∇h(x*)</span></div>
+    </div>
+
+    <div class="two-col">
+      <div class="callout orange">
+        <strong>Key Distinction:</strong> Every feasible direction is a first-order feasible direction, but <strong>NOT</strong> every first-order feasible direction is actually feasible. First-order directions only satisfy the linearized (tangent plane) condition — the true constraint may curve away.
+      </div>
+      <div class="concept-card orange">
+        <div class="card-label">Set of First-Order Feasible Directions</div>
+        <div class="card-title">F(x*) = Null Space of ∇h(x*)</div>
+        <div class="card-body">
+          The set of all first-order feasible directions at x* is the <strong>null space of ∇h(x*)ᵀ</strong>:<br><br>
+          <code>F(x*) = { d : ∇h(x*)ᵀ d = 0 }</code><br><br>
+          Geometrically: <strong>all directions tangent to the constraint surface at x*</strong>.
+        </div>
+        <div class="math-block">F(x*) = Null(∇h(x*)ᵀ)</div>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-header">
+        <span class="widget-title">First-Order vs True Feasibility — Circle Constraint h(x)=‖x‖²−1=0</span>
+      </div>
+      <div class="widget-body">
+        <canvas id="fofCanvas" height="300"></canvas>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">Position on circle (angle θ)</div>
+            <div class="ctrl-row">
+              <input type="range" id="fofAngle" min="0" max="360" value="45" step="1">
+              <span class="val-display" id="fofAngleVal">45°</span>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Direction angle φ</div>
+            <div class="ctrl-row">
+              <input type="range" id="fofDir" min="0" max="360" value="135" step="1">
+              <span class="val-display" id="fofDirVal">135°</span>
+            </div>
+          </div>
+        </div>
+        <div class="info-row" id="fofInfo">
+          <div class="chip-orange" id="fofStatus">—</div>
+          <div class="chip-purple" id="fofDot">∇h·d = —</div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#7c6af7;opacity:0.5;width:20px;height:20px;border-radius:2px;"></div>Constraint set h(x)=0</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f76a6a"></div>∇h(x*) — constraint gradient</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#6af7c8"></div>Tangent (1st-order feasible)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f7a26a"></div>Test direction d</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 3: REGULAR POINTS ===== -->
+  <section id="sec3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2>Regular Points</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="concept-card green">
+          <div class="card-label">Definition</div>
+          <div class="card-title">Regular Point</div>
+          <div class="card-body">
+            A feasible point x* is <strong>regular</strong> if:<br><br>
+            1. x* is feasible: <strong>h(x*) = 0</strong><br>
+            2. The constraint gradients <strong>∇h₁(x*), …, ∇hₘ(x*)</strong> are <strong>linearly independent</strong>.<br><br>
+            Regularity is a <strong>constraint qualification</strong> — it ensures the constraints don't degenerate at x*.
+          </div>
+          <div class="math-block">rank(∇h(x*)) = m  <span class="comment">// m constraints</span></div>
+        </div>
+        <div class="callout green">
+          <strong>Why it matters:</strong> The Lagrange Multiplier Theorem only holds at <strong>regular points</strong>. At irregular (singular) points the gradient of the Lagrangian can vanish trivially, giving no useful information about optimality.
+        </div>
+      </div>
+      <div>
+        <div class="widget">
+          <div class="widget-header"><span class="widget-title">Regular vs Irregular — Constraint Gradients</span></div>
+          <div class="widget-body">
+            <canvas id="regCanvas" height="260"></canvas>
+            <div class="controls" style="margin-top:12px;">
+              <button class="toggle-btn active" id="regToggle" onclick="toggleRegularity()">Switch to Irregular</button>
+            </div>
+            <div class="info-row">
+              <div class="chip-green" id="regStatus">REGULAR — gradients linearly independent</div>
+            </div>
+            <div class="legend" style="margin-top:10px;">
+              <div class="legend-item"><div class="legend-dot" style="background:#6af7c8"></div>∇h₁(x*)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f7a26a"></div>∇h₂(x*)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f76a6a"></div>x* (candidate)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 4: LAGRANGE MULTIPLIER THEOREM ===== -->
+  <section id="sec4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2>Lagrange Multiplier Theorem</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="concept-card">
+      <div class="card-label">Necessary Conditions — First Order</div>
+      <div class="card-title">KKT / Lagrange Stationarity</div>
+      <div class="card-body">
+        Let f, h be C¹. Let x* be a <strong>local minimum that is also a regular point</strong>. Then there exists a <strong>unique</strong> λ* ∈ ℝᵐ (the Lagrange multiplier) such that:
+      </div>
+      <div class="math-block">∇f(x*) + λ*ᵀ ∇h(x*) = 0  <span class="comment">// stationarity condition</span></div>
+      <div class="card-body" style="margin-top:8px;">
+        Geometrically: <strong>∇f(x*) must lie in the column space of ∇h(x*)</strong>. The gradient of the objective is a linear combination of the constraint gradients.
+      </div>
+    </div>
+
+    <div class="concept-card">
+      <div class="card-label">Necessary Conditions — Second Order</div>
+      <div class="card-title">Hessian Condition on Tangent Space</div>
+      <div class="card-body">
+        If additionally f, h ∈ C², then for all first-order feasible directions d at x*:
+      </div>
+      <div class="math-block">dᵀ ∇²L(x*, λ*) d ≥ 0  <span class="comment">// positive semidefinite on null space of ∇h(x*)</span>
+∇²L = ∇²f(x*) + Σ λᵢ* ∇²hᵢ(x*)</div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-header">
+        <span class="widget-title">Lagrange Multiplier — Geometric Intuition</span>
+      </div>
+      <div class="widget-body">
+        <canvas id="lagCanvas" height="340"></canvas>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">Constraint radius r</div>
+            <div class="ctrl-row">
+              <input type="range" id="lagR" min="30" max="120" value="70" step="1">
+              <span class="val-display" id="lagRVal">70</span>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Objective center X</div>
+            <div class="ctrl-row">
+              <input type="range" id="lagCx" min="-80" max="80" value="60" step="2">
+              <span class="val-display" id="lagCxVal">60</span>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Objective center Y</div>
+            <div class="ctrl-row">
+              <input type="range" id="lagCy" min="-80" max="80" value="40" step="2">
+              <span class="val-display" id="lagCyVal">40</span>
+            </div>
+          </div>
+        </div>
+        <div class="info-row" id="lagInfo">
+          <div class="chip-purple" id="lagXstar">x* = (—, —)</div>
+          <div class="chip-orange" id="lagLambda">λ* = —</div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#4444aa;width:20px;height:12px;border-radius:2px;opacity:0.6;"></div>f(x) level curves</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#6af7c8;width:20px;height:12px;border-radius:50px;"></div>Constraint h(x)=0</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f76a6a"></div>x* (optimum)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#7c6af7"></div>∇f(x*)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f7a26a"></div>λ*∇h(x*)</div>
+        </div>
+        <div class="callout" style="margin-top:14px;">
+          <strong>Key insight:</strong> At the optimum x*, the level curve of f is <em>tangent</em> to the constraint set. This means <strong>∇f and ∇h point in the same (or opposite) direction</strong>, so ∇f = −λ*∇h. The Lagrange multiplier λ* captures how much the gradients need to be scaled to align.
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Sufficient conditions:</strong> These conditions are also <em>sufficient</em> for global optimality when f is <strong>convex</strong> and the constraint set {x : h(x)=0} is also <strong>convex</strong>.
+    </div>
+  </section>
+
+  <!-- ===== SECTION 5: LAGRANGE FUNCTION ===== -->
+  <section id="sec5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2>The Lagrange Function</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="concept-card orange">
+          <div class="card-label">Definition</div>
+          <div class="card-title">Lagrangian L(x, λ)</div>
+          <div class="card-body">
+            The <strong>Lagrange function</strong> (Lagrangian) encodes both the objective and the constraints into a single unconstrained-like function:
+          </div>
+          <div class="math-block">L(x, λ) = f(x) + λᵀh(x)
+         = f(x) + Σᵢ λᵢhᵢ(x)</div>
+          <div class="card-body" style="margin-top:10px;">
+            where <strong>λ ∈ ℝᵐ</strong> are the Lagrange multipliers (one per equality constraint).
+          </div>
+        </div>
+
+        <div class="concept-card orange">
+          <div class="card-label">Necessary Conditions via Lagrangian</div>
+          <div class="card-title">Gradient = 0</div>
+          <div class="card-body">The stationarity conditions compactly become:</div>
+          <div class="math-block">∇ₓL(x*, λ*) = 0  <span class="comment">// w.r.t. x</span>
+∇λL(x*, λ*) = 0  <span class="comment">// = h(x*) = 0</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="concept-card orange">
+          <div class="card-label">Sufficient Conditions</div>
+          <div class="card-title">Strict Local Minimum</div>
+          <div class="card-body">
+            Let f, h ∈ C². If (x*, λ*) satisfies stationarity <strong>and</strong> the Hessian of L is <em>positive definite</em> on all first-order feasible directions:
+          </div>
+          <div class="math-block">∇ₓL(x*, λ*) = 0
+h(x*) = 0
+dᵀ∇²ₓL(x*, λ*)d > 0, ∀d ∈ F(x*)\{0}</div>
+          <div class="card-body" style="margin-top:8px;">
+            Then x* is a <strong>strict local minimum</strong>.
+          </div>
+        </div>
+
+        <div class="callout orange">
+          <strong>Why the Lagrangian is powerful:</strong> Instead of solving a constrained problem, we can find saddle points of L(x,λ) — unconstrained stationary points in the (x,λ) space. This transforms constrained optimization into a structured unconstrained problem.
+        </div>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-header">
+        <span class="widget-title">Lagrangian Surface Explorer — f(x,y) = x²+y², h(x,y) = x+y−2=0</span>
+      </div>
+      <div class="widget-body">
+        <canvas id="lagSurfCanvas" height="320"></canvas>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">λ (Lagrange multiplier)</div>
+            <div class="ctrl-row">
+              <input type="range" id="lagSurfLambda" min="-4" max="4" value="-2" step="0.1">
+              <span class="val-display" id="lagSurfLVal">-2.0</span>
+            </div>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="chip-orange">L(x,y,λ) = x²+y² + λ(x+y−2)</div>
+          <div class="chip-green" id="lagSurfOpt">Optimal λ* = −2</div>
+        </div>
+        <div class="callout" style="margin-top:14px;">
+          For this example: min x²+y² s.t. x+y=2. The solution is x*=y*=1, and the optimal Lagrange multiplier is <strong>λ* = −2</strong>. Adjust λ to see how the Lagrangian landscape changes — at λ=−2, the saddle point of L coincides with the constrained minimum.
+        </div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+    <div class="section-header" style="margin-bottom:20px;">
+      <span class="section-num" style="color:var(--accent2)">—</span>
+      <h2 style="font-size:20px;">Solving Approach</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">(a)</div>
+        <div class="step-content">
+          <h4>Solve the stationarity system</h4>
+          <p>Solve ∇ₓL = 0 and h(x) = 0 simultaneously for unknowns x and λ. This gives candidate points (x*, λ*).</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">(b)</div>
+        <div class="step-content">
+          <h4>Impose second-order conditions</h4>
+          <p>Check that dᵀ∇²L d ≥ 0 for all d in the null space of ∇h(x*). Discard candidates where this fails.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">(c)</div>
+        <div class="step-content">
+          <h4>Evaluate each candidate</h4>
+          <p>Compare objective values f(x*) at surviving candidates to identify the global minimum.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 6: SENSITIVITY ===== -->
+  <section id="sec6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2>Sensitivity & the Lagrange Multiplier Meaning</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="concept-card green">
+          <div class="card-label">Sensitivity Theorem</div>
+          <div class="card-title">λ* = Rate of Change of Optimal Value</div>
+          <div class="card-body">
+            Consider a perturbed problem: <strong>h(x) = b</strong> (instead of h(x) = 0). Let V(b) be the optimal value as a function of b. Then:<br><br>
+            <strong>∂V/∂b = −λ*</strong><br><br>
+            The Lagrange multiplier is the <strong>shadow price</strong> — how much the optimal objective value changes per unit relaxation of the constraint.
+          </div>
+          <div class="math-block">∂V(b)/∂bᵢ = −λᵢ*  <span class="comment">// shadow price</span></div>
+        </div>
+        <div class="callout green">
+          <strong>Economics interpretation:</strong> If you're minimizing cost subject to a resource constraint h(x)=0, then λ* is the <em>marginal value of relaxing that constraint</em>. If λ* = 5, then relaxing the constraint by ε decreases the minimum cost by 5ε.
+        </div>
+      </div>
+      <div>
+        <div class="widget">
+          <div class="widget-header"><span class="widget-title">Sensitivity — Optimal Value V(b)</span></div>
+          <div class="widget-body">
+            <canvas id="sensCanvas" height="260"></canvas>
+            <div class="controls">
+              <div class="ctrl-group">
+                <div class="ctrl-label">Constraint RHS: b (h(x)=b)</div>
+                <div class="ctrl-row">
+                  <input type="range" id="sensB" min="-2" max="4" value="2" step="0.05">
+                  <span class="val-display" id="sensBVal">2.00</span>
+                </div>
+              </div>
+            </div>
+            <div class="info-row">
+              <div class="chip-green" id="sensVb">V(b) = —</div>
+              <div class="chip-purple" id="sensDvDb">dV/db = —</div>
+              <div class="chip-orange">λ* = −2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 7: INEQUALITY CONSTRAINTS ===== -->
+  <section id="sec7">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2>Inequality Constraints & Active Sets</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="concept-card red">
+          <div class="card-label">Problem Setup</div>
+          <div class="card-title">Mixed Constraints</div>
+          <div class="card-body">
+            The general constrained problem includes both equality and inequality constraints:
+          </div>
+          <div class="math-block">min  f(x)
+s.t. hᵢ(x) = 0,  i = 1,…,m
+     gⱼ(x) ≤ 0,  j = 1,…,p</div>
+        </div>
+
+        <div class="concept-card red">
+          <div class="card-label">Active Inequality Constraints</div>
+          <div class="card-title">Active Set A(x*)</div>
+          <div class="card-body">
+            For a feasible x*, an inequality constraint gⱼ is <strong>active</strong> (or binding) at x* if:
+          </div>
+          <div class="math-block">A(x*) = { j : gⱼ(x*) = 0 }</div>
+          <div class="card-body" style="margin-top:8px;">
+            Active constraints behave like <strong>equality constraints locally</strong> — they're "tight" at x* and may prevent movement in certain directions. Inactive constraints (gⱼ(x*) < 0) can be locally ignored.
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="widget">
+          <div class="widget-header"><span class="widget-title">Active Set Visualization</span></div>
+          <div class="widget-body">
+            <canvas id="activeCanvas" height="300"></canvas>
+            <div class="controls">
+              <div class="ctrl-group">
+                <div class="ctrl-label">Move x* (click canvas)</div>
+              </div>
+            </div>
+            <div class="info-row" id="activeInfo">
+              <div class="chip-red" id="activeStatus">Click canvas to place x*</div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#7c6af7;width:20px;height:12px;border-radius:2px;opacity:0.5;"></div>Feasible region</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f76a6a"></div>Active constraint boundary</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#444466;width:20px;height:2px;border-radius:2px;"></div>Inactive constraint</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f7a26a"></div>x*</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-header">
+        <span class="widget-title">KKT Conditions — Inequality Constraints Interactive Demo</span>
+      </div>
+      <div class="widget-body">
+        <canvas id="kktCanvas" height="320"></canvas>
+        <div class="controls">
+          <div class="ctrl-group">
+            <div class="ctrl-label">Move objective center (X)</div>
+            <div class="ctrl-row">
+              <input type="range" id="kktCx" min="-120" max="120" value="100" step="2">
+              <span class="val-display" id="kktCxVal">100</span>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Move objective center (Y)</div>
+            <div class="ctrl-row">
+              <input type="range" id="kktCy" min="-100" max="100" value="60" step="2">
+              <span class="val-display" id="kktCyVal">60</span>
+            </div>
+          </div>
+        </div>
+        <div class="info-row" id="kktInfo">
+          <div class="chip-red" id="kktXstar">x* = (—, —)</div>
+          <div class="chip-purple" id="kktType">—</div>
+        </div>
+        <div class="callout" style="margin-top:14px;">
+          <strong>KKT Conditions for inequalities</strong> add complementary slackness: <code>μⱼgⱼ(x*) = 0</code> for each inequality, with <code>μⱼ ≥ 0</code>. This means either the constraint is active (gⱼ=0) or the multiplier is zero (μⱼ=0) — inactive constraints don't affect the optimality conditions.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">∑</span>
+      <h2>Summary</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-tile">
+        <div class="tile-icon">→</div>
+        <div class="tile-title">Feasible Direction</div>
+        <div class="tile-desc">A direction d where small steps from x* stay in Ω. All feasible directions satisfy ∇h·d = 0 (first-order).</div>
+      </div>
+      <div class="summary-tile">
+        <div class="tile-icon">∂</div>
+        <div class="tile-title">Regular Point</div>
+        <div class="tile-desc">Constraint gradients ∇h₁,…,∇hₘ are linearly independent at x*. Required for Lagrange theorem to hold.</div>
+      </div>
+      <div class="summary-tile">
+        <div class="tile-icon">λ</div>
+        <div class="tile-title">Lagrange Multiplier</div>
+        <div class="tile-desc">Unique λ* where ∇f = −λ*ᵀ∇h at optimum. Encodes how much the objective changes per unit of constraint relaxation.</div>
+      </div>
+      <div class="summary-tile">
+        <div class="tile-icon">ℒ</div>
+        <div class="tile-title">Lagrangian</div>
+        <div class="tile-desc">L(x,λ) = f(x) + λᵀh(x). Stationarity of L w.r.t. (x,λ) gives the KKT conditions — the central tool of constrained opt.</div>
+      </div>
+      <div class="summary-tile">
+        <div class="tile-icon">∂V/∂b</div>
+        <div class="tile-title">Sensitivity</div>
+        <div class="tile-desc">∂V/∂b = −λ*. The Lagrange multiplier is the shadow price — marginal cost of tightening a constraint.</div>
+      </div>
+      <div class="summary-tile">
+        <div class="tile-icon">𝒜</div>
+        <div class="tile-title">Active Set</div>
+        <div class="tile-desc">A(x*) = {j : gⱼ(x*)=0}. Active inequalities act like equalities. KKT adds μⱼ≥0 and complementary slackness.</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="container">Lecture 17 · Constrained Optimization · Interactive Reference</div>
+</footer>
+
+<script>
+// ===================== UTILITY =====================
+function resizeCanvas(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = Math.min(rect.width - 40, 700);
+  canvas.width = w;
+  return w;
+}
+function lerp(a, b, t) { return a + (b-a)*t; }
+function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+
+// ===================== CANVAS 1: FEASIBLE DIRECTIONS =====================
+(function(){
+  const canvas = document.getElementById('feasCanvas');
+  let W, H;
+  function resize() {
+    W = resizeCanvas(canvas);
+    H = canvas.height;
+    draw();
+  }
+
+  let mouseX = -1, mouseY = -1;
+  let ptAngle = Math.PI * 0.5;
+
+  // Feasible set: a circle-ish region
+  function inFeasible(x, y, cx, cy) {
+    const dx = x-cx, dy = y-cy;
+    return dx*dx + dy*dy <= (110*110);
+  }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    const cx = W/2, cy = H/2;
+    ctx.clearRect(0,0,W,H);
+
+    // Draw feasible set
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 110);
+    grad.addColorStop(0, 'rgba(124,106,247,0.18)');
+    grad.addColorStop(0.8, 'rgba(124,106,247,0.08)');
+    grad.addColorStop(1, 'rgba(124,106,247,0.0)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, 110, 0, Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(124,106,247,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // x* on boundary
+    const xstar_x = cx + 110 * Math.cos(ptAngle);
+    const xstar_y = cy + 110 * Math.sin(ptAngle);
+
+    // Outward normal at x*
+    const nx = Math.cos(ptAngle), ny = Math.sin(ptAngle);
+    // Tangent directions
+    const tx = -ny, ty = nx;
+
+    // Draw multiple direction arrows
+    const dirs = [
+      {dx: tx, dy: ty, label: 'tangent', color: '#6af7c8'},
+      {dx: -tx, dy: -ty, label: 'tangent', color: '#6af7c8'},
+      {dx: lerp(tx, -nx, 0.3), dy: lerp(ty, -ny, 0.3), label: 'inward', color: '#6af7c8'},
+      {dx: nx, dy: ny, label: 'outward', color: '#f76a6a'},
+      {dx: lerp(nx, tx, 0.7), dy: lerp(ny, ty, 0.7), label: 'out-ish', color: '#f76a6a'},
+    ];
+
+    dirs.forEach(d => {
+      const len = 55;
+      const ex = xstar_x + d.dx*len, ey = xstar_y + d.dy*len;
+      // Check if feasible
+      ctx.beginPath();
+      ctx.moveTo(xstar_x, xstar_y);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // arrowhead
+      const angle = Math.atan2(d.dy, d.dx);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 9*Math.cos(angle-0.4), ey - 9*Math.sin(angle-0.4));
+      ctx.lineTo(ex - 9*Math.cos(angle+0.4), ey - 9*Math.sin(angle+0.4));
+      ctx.closePath();
+      ctx.fillStyle = d.color;
+      ctx.fill();
+    });
+
+    // x* dot
+    ctx.beginPath();
+    ctx.arc(xstar_x, xstar_y, 7, 0, Math.PI*2);
+    ctx.fillStyle = '#f7a26a';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#f7a26a';
+    ctx.font = '13px DM Mono';
+    ctx.fillText('x*', xstar_x + 10, xstar_y - 8);
+
+    // Label Ω
+    ctx.fillStyle = 'rgba(124,106,247,0.7)';
+    ctx.font = '18px DM Serif Display';
+    ctx.fillText('Ω', cx - 8, cy + 7);
+
+    // instructions
+    ctx.fillStyle = '#444460';
+    ctx.font = '11px Syne';
+    ctx.fillText('drag to move x* along boundary', 12, H-12);
+  }
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    ptAngle = Math.atan2(my - canvas.height/2, mx - canvas.width/2);
+    draw();
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 2: FIRST-ORDER FEASIBLE =====================
+(function(){
+  const canvas = document.getElementById('fofCanvas');
+  const angSlider = document.getElementById('fofAngle');
+  const dirSlider = document.getElementById('fofDir');
+  const angVal = document.getElementById('fofAngleVal');
+  const dirVal = document.getElementById('fofDirVal');
+  const status = document.getElementById('fofStatus');
+  const dotEl = document.getElementById('fofDot');
+  let W, H;
+
+  function resize() { W = resizeCanvas(canvas); H = canvas.height; draw(); }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    const cx = W/2, cy = H/2;
+    const r = Math.min(W, H) * 0.32;
+    ctx.clearRect(0,0,W,H);
+
+    const theta = parseFloat(angSlider.value) * Math.PI / 180;
+    const phi = parseFloat(dirSlider.value) * Math.PI / 180;
+
+    // Draw circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(106,247,200,0.7)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // x*
+    const xs = cx + r*Math.cos(theta);
+    const ys = cy + r*Math.sin(theta);
+
+    // ∇h at x* = [2x, 2y] / normalize = [cos θ, sin θ]
+    const ghx = Math.cos(theta), ghy = Math.sin(theta);
+
+    // Tangent direction (perpendicular to ∇h)
+    const tx = -Math.sin(theta), ty = Math.cos(theta);
+
+    // Draw ∇h arrow
+    const al = 55;
+    ctx.beginPath();
+    ctx.moveTo(xs, ys);
+    ctx.lineTo(xs + ghx*al, ys + ghy*al);
+    ctx.strokeStyle = '#f76a6a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const an1 = Math.atan2(ghy, ghx);
+    ctx.beginPath();
+    ctx.moveTo(xs+ghx*al, ys+ghy*al);
+    ctx.lineTo(xs+ghx*al-9*Math.cos(an1-0.4), ys+ghy*al-9*Math.sin(an1-0.4));
+    ctx.lineTo(xs+ghx*al-9*Math.cos(an1+0.4), ys+ghy*al-9*Math.sin(an1+0.4));
+    ctx.closePath(); ctx.fillStyle='#f76a6a'; ctx.fill();
+    ctx.fillStyle='#f76a6a'; ctx.font='12px DM Mono';
+    ctx.fillText('∇h(x*)', xs+ghx*al+5, ys+ghy*al);
+
+    // Draw tangent line (first-order feasible subspace)
+    ctx.beginPath();
+    ctx.moveTo(xs - tx*70, ys - ty*70);
+    ctx.lineTo(xs + tx*70, ys + ty*70);
+    ctx.strokeStyle = 'rgba(106,247,200,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5,4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(106,247,200,0.7)';
+    ctx.font = '11px Syne';
+    ctx.fillText('tangent (F(x*))', xs + tx*52, ys + ty*52 - 8);
+
+    // Test direction d
+    const dx = Math.cos(phi), dy = Math.sin(phi);
+    const dotProduct = ghx*dx + ghy*dy;
+    const isFirstOrder = Math.abs(dotProduct) < 0.1;
+    const dColor = isFirstOrder ? '#6af7c8' : '#f7a26a';
+
+    ctx.beginPath();
+    ctx.moveTo(xs, ys);
+    ctx.lineTo(xs + dx*65, ys + dy*65);
+    ctx.strokeStyle = dColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    const an2 = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(xs+dx*65, ys+dy*65);
+    ctx.lineTo(xs+dx*65-10*Math.cos(an2-0.4), ys+dy*65-10*Math.sin(an2-0.4));
+    ctx.lineTo(xs+dx*65-10*Math.cos(an2+0.4), ys+dy*65-10*Math.sin(an2+0.4));
+    ctx.closePath(); ctx.fillStyle=dColor; ctx.fill();
+    ctx.fillStyle=dColor; ctx.font='12px DM Mono';
+    ctx.fillText('d', xs+dx*68, ys+dy*68);
+
+    // x* dot
+    ctx.beginPath();
+    ctx.arc(xs, ys, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#f7a26a';
+    ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#f7a26a'; ctx.font='13px DM Mono';
+    ctx.fillText('x*', xs+8, ys-8);
+
+    // Update info
+    angVal.textContent = angSlider.value + '°';
+    dirVal.textContent = dirSlider.value + '°';
+    dotEl.textContent = '∇h·d = ' + dotProduct.toFixed(3);
+    if (isFirstOrder) {
+      status.textContent = '✓ First-order feasible (∇h·d ≈ 0)';
+      status.className = 'chip-green';
+    } else {
+      status.textContent = dotProduct > 0 ? '✗ Outward (constraint violated linearly)' : '↙ Inward direction';
+      status.className = dotProduct > 0 ? 'chip-red' : 'chip-purple';
+    }
+  }
+
+  angSlider.addEventListener('input', draw);
+  dirSlider.addEventListener('input', draw);
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 3: REGULAR POINTS =====================
+let regularMode = true;
+function toggleRegularity() {
+  regularMode = !regularMode;
+  const btn = document.getElementById('regToggle');
+  const stat = document.getElementById('regStatus');
+  btn.textContent = regularMode ? 'Switch to Irregular' : 'Switch to Regular';
+  btn.className = 'toggle-btn ' + (regularMode ? 'active' : '');
+  stat.textContent = regularMode ? 'REGULAR — gradients linearly independent' : 'IRREGULAR — gradients are collinear (rank deficient)';
+  stat.className = regularMode ? 'chip-green' : 'chip-red';
+  drawReg();
+}
+
+function drawReg() {
+  const canvas = document.getElementById('regCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2;
+  ctx.clearRect(0,0,W,H);
+
+  // x* dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 7, 0, Math.PI*2);
+  ctx.fillStyle = '#f76a6a';
+  ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#f76a6a'; ctx.font='14px DM Mono';
+  ctx.fillText('x*', cx+10, cy-8);
+
+  function drawArrow(ox, oy, dx, dy, color, label) {
+    const len = 80;
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(ox+dx*len, oy+dy*len);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    const a = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(ox+dx*len, oy+dy*len);
+    ctx.lineTo(ox+dx*len-10*Math.cos(a-0.4), oy+dy*len-10*Math.sin(a-0.4));
+    ctx.lineTo(ox+dx*len-10*Math.cos(a+0.4), oy+dy*len-10*Math.sin(a+0.4));
+    ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+    ctx.fillStyle=color; ctx.font='13px DM Mono';
+    ctx.fillText(label, ox+dx*len+6, oy+dy*len+4);
+  }
+
+  if (regularMode) {
+    drawArrow(cx, cy, 0, -1, '#6af7c8', '∇h₁');
+    drawArrow(cx, cy, 0.9, 0.2, '#f7a26a', '∇h₂');
+    // show angle
+    ctx.strokeStyle='rgba(255,255,255,0.1)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 40, -Math.PI/2, Math.atan2(0.2, 0.9));
+    ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='11px Syne';
+    ctx.fillText('angle ≠ 0°', cx+42, cy-15);
+  } else {
+    drawArrow(cx, cy, 0.6, -0.8, '#6af7c8', '∇h₁');
+    drawArrow(cx, cy, 0.75, -1.0, '#f7a26a', '∇h₂');
+    // draw collinear label
+    ctx.fillStyle='#f76a6a'; ctx.font='12px Syne';
+    ctx.fillText('collinear!', cx+60, cy-40);
+    ctx.fillStyle='rgba(247,106,106,0.15)';
+    const x1 = cx, y1 = cy, x2 = cx+0.6*80, y2 = cy-0.8*80;
+    ctx.beginPath();
+    ctx.moveTo(x1-30, y1+40); ctx.lineTo(x2+30, y2-40);
+    ctx.strokeStyle='rgba(247,106,106,0.4)'; ctx.lineWidth=20;
+    ctx.stroke();
+  }
+}
+
+(function(){
+  const canvas = document.getElementById('regCanvas');
+  function resize() { resizeCanvas(canvas); drawReg(); }
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 4: LAGRANGE MULTIPLIER =====================
+(function(){
+  const canvas = document.getElementById('lagCanvas');
+  const rSlider = document.getElementById('lagR');
+  const cxSlider = document.getElementById('lagCx');
+  const cySlider = document.getElementById('lagCy');
+  const rVal = document.getElementById('lagRVal');
+  const cxVal = document.getElementById('lagCxVal');
+  const cyVal = document.getElementById('lagCyVal');
+  const xstarEl = document.getElementById('lagXstar');
+  const lambdaEl = document.getElementById('lagLambda');
+  let W, H;
+
+  function resize() { W = resizeCanvas(canvas); H = canvas.height; draw(); }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    const cx0 = W/2, cy0 = H/2;
+    ctx.clearRect(0,0,W,H);
+
+    const r = parseFloat(rSlider.value);
+    const fcx = parseFloat(cxSlider.value);
+    const fcy = -parseFloat(cySlider.value);
+    rVal.textContent = r.toFixed(0);
+    cxVal.textContent = cxSlider.value;
+    cyVal.textContent = cySlider.value;
+
+    // Draw objective level curves (circles around objective center)
+    const objCx = cx0 + fcx, objCy = cy0 + fcy;
+    for (let i = 1; i <= 8; i++) {
+      const lR = i * 30;
+      const t = i / 8;
+      ctx.beginPath();
+      ctx.arc(objCx, objCy, lR, 0, Math.PI*2);
+      ctx.strokeStyle = `rgba(80,80,200,${0.3 - t*0.15})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Draw constraint circle h(x)=||x||²-r²=0
+    ctx.beginPath();
+    ctx.arc(cx0, cy0, r, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(106,247,200,0.8)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(106,247,200,0.06)';
+    ctx.fill();
+
+    // Find x*: point on circle closest to objCenter
+    const dx = objCx - cx0, dy = objCy - cy0;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    let xs, ys;
+    if (dist < 0.001) { xs = cx0+r; ys = cy0; }
+    else { xs = cx0 + (dx/dist)*r; ys = cy0 + (dy/dist)*r; }
+
+    // ∇f direction (from x* toward obj center)
+    const gfx = objCx - xs, gfy = objCy - ys;
+    const gfLen = Math.sqrt(gfx*gfx + gfy*gfy);
+    const gfnx = gfLen > 0.001 ? gfx/gfLen : 0, gfny = gfLen > 0.001 ? gfy/gfLen : 0;
+
+    // ∇h direction (outward normal on circle)
+    const ghnx = (xs-cx0)/r, ghny = (ys-cy0)/r;
+
+    // λ* = -∇f · (1/|∇h|) (project)
+    const lambda = -(gfnx*ghnx + gfny*ghny);
+
+    // Draw ∇f
+    const al = 55;
+    function drawAr(ox, oy, nx_, ny_, color, label, scale=1) {
+      const ex = ox+nx_*al*scale, ey = oy+ny_*al*scale;
+      ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ex,ey);
+      ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.stroke();
+      const a=Math.atan2(ny_,nx_);
+      ctx.beginPath(); ctx.moveTo(ex,ey);
+      ctx.lineTo(ex-10*Math.cos(a-0.4),ey-10*Math.sin(a-0.4));
+      ctx.lineTo(ex-10*Math.cos(a+0.4),ey-10*Math.sin(a+0.4));
+      ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+      ctx.fillStyle=color; ctx.font='13px DM Mono';
+      ctx.fillText(label, ex+6, ey+4);
+    }
+
+    drawAr(xs, ys, gfnx, gfny, '#7c6af7', '∇f(x*)');
+    drawAr(xs, ys, ghnx, ghny, '#f7a26a', 'λ*∇h(x*)');
+
+    // x* dot
+    ctx.beginPath(); ctx.arc(xs,ys,7,0,Math.PI*2);
+    ctx.fillStyle='#f76a6a'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#f76a6a'; ctx.font='13px DM Mono';
+    ctx.fillText('x*', xs+10, ys-10);
+
+    // obj center
+    ctx.beginPath(); ctx.arc(objCx,objCy,4,0,Math.PI*2);
+    ctx.fillStyle='rgba(120,120,220,0.6)'; ctx.fill();
+
+    // h(x)=0 label
+    ctx.fillStyle='rgba(106,247,200,0.7)'; ctx.font='12px DM Mono';
+    ctx.fillText('h(x)=0', cx0+r+5, cy0-8);
+
+    const xs_r = ((xs-cx0)/r).toFixed(2), ys_r = (-(ys-cy0)/r).toFixed(2);
+    xstarEl.textContent = `x* ≈ (${xs_r}, ${ys_r})`;
+    lambdaEl.textContent = `λ* ≈ ${lambda.toFixed(3)}`;
+  }
+
+  [rSlider, cxSlider, cySlider].forEach(s => s.addEventListener('input', draw));
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 5: LAGRANGE SURFACE =====================
+(function(){
+  const canvas = document.getElementById('lagSurfCanvas');
+  const lSlider = document.getElementById('lagSurfLambda');
+  const lVal = document.getElementById('lagSurfLVal');
+  const optEl = document.getElementById('lagSurfOpt');
+  let W, H;
+
+  function resize() { W = resizeCanvas(canvas); H = canvas.height; draw(); }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,W,H);
+    const lambda = parseFloat(lSlider.value);
+    lVal.textContent = lambda.toFixed(1);
+
+    // Plot L(t, 2-t, lambda) = t^2 + (2-t)^2 + lambda*(t+(2-t)-2) = t^2+(2-t)^2 (always 0 on constraint)
+    // Actually plot L(x, lambda) at y = 2-x: L = x^2 + (2-x)^2 + lambda*(x + (2-x) - 2) = x^2+(2-x)^2
+    // But let's plot L(x, fixed_y) = x^2 + y0^2 + lambda*(x+y0-2) for y0=1
+
+    const xMin = -2, xMax = 4;
+    const yMin = -2, yMax = 12;
+    function toCanvas(x, y) {
+      return [
+        (x - xMin)/(xMax - xMin) * (W-60) + 30,
+        H - 30 - (y - yMin)/(yMax - yMin) * (H-50)
+      ];
+    }
+
+    // Axes
+    ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
+    const [ax0, ay0] = toCanvas(0, 0), [ax1, ay1] = toCanvas(4, 0), [ax2, ay2] = toCanvas(0, 12);
+    ctx.beginPath(); ctx.moveTo(toCanvas(xMin,0)[0], ay0); ctx.lineTo(ax1, ay0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax0, toCanvas(0,yMin)[1]); ctx.lineTo(ax0, ay2); ctx.stroke();
+    ctx.fillStyle='#33334a'; ctx.font='10px Syne';
+    ctx.fillText('x', ax1-10, ay0+16);
+    ctx.fillText('L', ax0+6, ay2+14);
+
+    // Grid
+    for (let gx = -2; gx <= 4; gx++) {
+      const [px] = toCanvas(gx, 0);
+      ctx.fillStyle='#33334a'; ctx.font='9px Syne';
+      ctx.fillText(gx, px-4, ay0+14);
+    }
+
+    // f(x) = x^2 + (2-x)^2  (blue)
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const x = xMin + (xMax-xMin)*i/200;
+      const y = x*x + (2-x)*(2-x);
+      const [px, py] = toCanvas(x, y);
+      i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle='rgba(124,106,247,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+
+    // L(x, lambda) on constraint path (y=2-x): L = f(x) + lambda*0 = f(x)
+    // L(x, lambda) off constraint, at y=1: L = x^2+1 + lambda*(x+1-2) = x^2+1+lambda*(x-1)
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const x = xMin + (xMax-xMin)*i/200;
+      const y_fixed = 1.0;
+      const Lval = x*x + y_fixed*y_fixed + lambda*(x + y_fixed - 2);
+      const [px, py] = toCanvas(x, clamp(Lval, yMin, yMax));
+      i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle = Math.abs(lambda+2)<0.2 ? '#f7a26a' : 'rgba(247,162,106,0.5)';
+    ctx.lineWidth = Math.abs(lambda+2)<0.2 ? 2.5 : 1.5;
+    ctx.stroke();
+
+    // Mark minimum of L at y=1
+    // dL/dx = 2x + lambda = 0 => x = -lambda/2
+    const xMin_L = -lambda/2;
+    if (xMin_L >= xMin && xMin_L <= xMax) {
+      const yMin_L = xMin_L*xMin_L + 1 + lambda*(xMin_L+1-2);
+      const [mx, my] = toCanvas(xMin_L, yMin_L);
+      ctx.beginPath(); ctx.arc(mx,my,5,0,Math.PI*2);
+      ctx.fillStyle=Math.abs(lambda+2)<0.2?'#f7a26a':'rgba(247,162,106,0.5)'; ctx.fill();
+    }
+
+    // True minimum at x*=1
+    const [tmx, tmy] = toCanvas(1, 2);
+    ctx.beginPath(); ctx.arc(tmx, tmy, 5, 0, Math.PI*2);
+    ctx.fillStyle='#6af7c8'; ctx.fill();
+    ctx.fillStyle='#6af7c8'; ctx.font='11px DM Mono';
+    ctx.fillText('x*=(1,1)', tmx+7, tmy-5);
+
+    // Legend
+    ctx.fillStyle='rgba(124,106,247,0.7)'; ctx.font='11px DM Mono';
+    ctx.fillText('f(x, 1) = x²+1', 35, 20);
+    ctx.fillStyle=Math.abs(lambda+2)<0.2?'#f7a26a':'rgba(247,162,106,0.7)';
+    ctx.fillText('L(x,1,λ) = x²+1+λ(x−1)', 35, 36);
+
+    if (Math.abs(lambda+2)<0.2) {
+      optEl.textContent = '✓ λ*=−2 is optimal — stationary point of L = x*';
+      optEl.className='chip-green';
+    } else {
+      optEl.textContent = 'Adjust λ → −2 to find optimal multiplier';
+      optEl.className='chip-orange';
+    }
+  }
+
+  lSlider.addEventListener('input', draw);
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 6: SENSITIVITY =====================
+(function(){
+  const canvas = document.getElementById('sensCanvas');
+  const bSlider = document.getElementById('sensB');
+  const bVal = document.getElementById('sensBVal');
+  const vbEl = document.getElementById('sensVb');
+  const dvdbEl = document.getElementById('sensDvDb');
+  let W, H;
+
+  function resize() { W = resizeCanvas(canvas); H = canvas.height; draw(); }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,W,H);
+    const b = parseFloat(bSlider.value);
+    bVal.textContent = b.toFixed(2);
+
+    // Problem: min x^2+y^2 s.t. x+y=b => V(b) = b^2/2
+    const bMin=-2, bMax=4, vMin=0, vMax=9;
+    function toC(bv, vv) {
+      return [30+(bv-bMin)/(bMax-bMin)*(W-60), H-30-(vv-vMin)/(vMax-vMin)*(H-55)];
+    }
+
+    // Axes
+    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+    const [ax0] = toC(0,0); const [,ay0] = toC(0,0);
+    ctx.beginPath(); ctx.moveTo(toC(bMin,0)[0],ay0); ctx.lineTo(toC(bMax,0)[0],ay0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax0,toC(0,vMax)[1]); ctx.lineTo(ax0,toC(0,vMin)[1]); ctx.stroke();
+
+    // V(b) curve
+    ctx.beginPath();
+    for (let i=0;i<=300;i++) {
+      const bv = bMin+(bMax-bMin)*i/300;
+      const vv = bv*bv/2;
+      const [px,py] = toC(bv,vv);
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle='rgba(106,247,200,0.8)'; ctx.lineWidth=2.5; ctx.stroke();
+
+    // Current point
+    const Vb = b*b/2;
+    const [px,py] = toC(b,Vb);
+    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2);
+    ctx.fillStyle='#6af7c8'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+
+    // Tangent line (slope = dV/db = b = -lambda*)
+    const slope = b; // dV/db
+    const tanLen = 1.2;
+    const [tx1,ty1] = toC(b-tanLen, Vb-slope*tanLen);
+    const [tx2,ty2] = toC(b+tanLen, Vb+slope*tanLen);
+    ctx.beginPath(); ctx.moveTo(tx1,ty1); ctx.lineTo(tx2,ty2);
+    ctx.strokeStyle='rgba(247,162,106,0.7)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Drop lines
+    ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,ay0);
+    ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle='#6af7c8'; ctx.font='12px DM Mono';
+    ctx.fillText(`V(${b.toFixed(1)}) = ${Vb.toFixed(2)}`, px+8, py-10);
+
+    // Labels
+    ctx.fillStyle='rgba(255,255,255,0.2)'; ctx.font='11px Syne';
+    ctx.fillText('b →', W-40, ay0+16);
+    ctx.fillStyle='rgba(106,247,200,0.6)'; ctx.font='11px DM Mono';
+    ctx.fillText('V(b) = b²/2', 35, 22);
+
+    vbEl.textContent = `V(b) = ${Vb.toFixed(3)}`;
+    dvdbEl.textContent = `dV/db = ${b.toFixed(3)} = −λ* = −(−${b.toFixed(2)})`;
+  }
+
+  bSlider.addEventListener('input', draw);
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 7: ACTIVE SET =====================
+(function(){
+  const canvas = document.getElementById('activeCanvas');
+  const info = document.getElementById('activeStatus');
+  let W, H, ptX = -1, ptY = -1;
+
+  function resize() { W = resizeCanvas(canvas); H = canvas.height; draw(); }
+
+  // Constraints: g1(x,y) = x - 0.7*W <= 0, g2(x,y) = y - 0.8*H <= 0, g3 = x+y-W >= .. etc
+  // Let's use pixel-space directly
+  function getConstraints(W, H) {
+    const cx=W/2, cy=H/2;
+    return [
+      { name: 'g₁: x ≤ c₁', check: (x,y) => x <= cx+80, bound: x => cx+80, type: 'vert' },
+      { name: 'g₂: y ≤ c₂', check: (x,y) => y <= cy+70, bound: null, type: 'horiz' },
+      { name: 'g₃: x ≥ c₃', check: (x,y) => x >= cx-90, bound: null, type: 'vert2' },
+    ];
+  }
+
+  function inFeasible(x, y, W, H) {
+    const cx=W/2, cy=H/2;
+    return x <= cx+80 && y <= cy+70 && x >= cx-90 && y >= cy-75;
+  }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    const cx=W/2, cy=H/2;
+    ctx.clearRect(0,0,W,H);
+
+    const x1=cx-90, x2=cx+80, y1=cy-75, y2=cy+70;
+
+    // Feasible region
+    ctx.fillStyle='rgba(124,106,247,0.1)';
+    ctx.fillRect(x1,y1,x2-x1,y2-y1);
+
+    // All constraint boundaries
+    const constraints = [
+      {x1:x2,y1:y1-20,x2:x2,y2:y2+20,active:(ptX>=0)&&Math.abs(ptX-x2)<6,name:'g₁: x≤c₁'},
+      {x1:x1-20,y1:y2,x2:x2+20,y2:y2,active:(ptX>=0)&&Math.abs(ptY-y2)<6,name:'g₂: y≤c₂'},
+      {x1:x1,y1:y1-20,x2:x1,y2:y2+20,active:(ptX>=0)&&Math.abs(ptX-x1)<6,name:'g₃: x≥c₃'},
+      {x1:x1-20,y1:y1,x2:x2+20,y2:y1,active:(ptX>=0)&&Math.abs(ptY-y1)<6,name:'g₄: y≥c₄'},
+    ];
+
+    constraints.forEach(c => {
+      ctx.beginPath();
+      ctx.moveTo(c.x1,c.y1); ctx.lineTo(c.x2,c.y2);
+      ctx.strokeStyle = c.active ? '#f76a6a' : 'rgba(80,80,110,0.5)';
+      ctx.lineWidth = c.active ? 2.5 : 1.5;
+      if (!c.active) ctx.setLineDash([5,4]);
+      ctx.stroke(); ctx.setLineDash([]);
+      if (c.active) {
+        const mx=(c.x1+c.x2)/2, my=(c.y1+c.y2)/2;
+        ctx.fillStyle='#f76a6a'; ctx.font='11px DM Mono';
+        ctx.fillText(c.name+' [ACTIVE]', mx+6, my-6);
+      } else {
+        const mx=(c.x1+c.x2)/2, my=(c.y1+c.y2)/2;
+        ctx.fillStyle='rgba(80,80,110,0.7)'; ctx.font='10px Syne';
+        ctx.fillText(c.name, mx+4, my+14);
+      }
+    });
+
+    // x* dot
+    if (ptX >= 0) {
+      const feasible = inFeasible(ptX, ptY, W, H);
+      ctx.beginPath(); ctx.arc(ptX,ptY,7,0,Math.PI*2);
+      ctx.fillStyle = feasible ? '#f7a26a' : 'rgba(247,106,106,0.5)';
+      ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='#f7a26a'; ctx.font='13px DM Mono';
+      ctx.fillText('x*', ptX+10, ptY-8);
+
+      const active = constraints.filter(c=>c.active).map(c=>c.name);
+      if (!feasible) {
+        info.textContent='⚠ Outside feasible set'; info.className='chip-red';
+      } else if (active.length===0) {
+        info.textContent='Interior point — A(x*) = ∅ (no active constraints)'; info.className='chip-purple';
+      } else {
+        info.textContent=`A(x*) = {${active.join(', ')}}  [${active.length} active]`; info.className='chip-red';
+      }
+    } else {
+      ctx.fillStyle='rgba(124,106,247,0.5)'; ctx.font='12px Syne';
+      ctx.fillText('Click to place x*', cx-55, cy+5);
+    }
+  }
+
+  canvas.addEventListener('click', e => {
+    const rect=canvas.getBoundingClientRect();
+    ptX=(e.clientX-rect.left)*(canvas.width/rect.width);
+    ptY=(e.clientY-rect.top)*(canvas.height/rect.height);
+    draw();
+  });
+  canvas.addEventListener('mousemove', e => {
+    const rect=canvas.getBoundingClientRect();
+    ptX=(e.clientX-rect.left)*(canvas.width/rect.width);
+    ptY=(e.clientY-rect.top)*(canvas.height/rect.height);
+    draw();
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ===================== CANVAS 8: KKT =====================
+(function(){
+  const canvas = document.getElementById('kktCanvas');
+  const cxS = document.getElementById('kktCx');
+  const cyS = document.getElementById('kktCy');
+  const cxVl = document.getElementById('kktCxVal');
+  const cyVl = document.getElementById('kktCyVal');
+  const xsEl = document.getElementById('kktXstar');
+  const typeEl = document.getElementById('kktType');
+  let W, H;
+
+  function resize() { W = resizeCanvas(canvas); H = canvas.height; draw(); }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    const cx0=W/2, cy0=H/2;
+    ctx.clearRect(0,0,W,H);
+
+    const fcx = parseFloat(cxS.value);
+    const fcy = -parseFloat(cyS.value);
+    cxVl.textContent = cxS.value;
+    cyVl.textContent = cyS.value;
+
+    // Feasible region: x ∈ [cx0-120, cx0+120], y ∈ [cy0-100, cy0+100] (box in pixel space)
+    const bx1=cx0-110, bx2=cx0+110, by1=cy0-95, by2=cy0+95;
+    const objCx=cx0+fcx, objCy=cy0+fcy;
+
+    // Level curves
+    for (let i=1;i<=8;i++) {
+      const r=i*28;
+      ctx.beginPath(); ctx.arc(objCx,objCy,r,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(80,80,200,${0.25-i*0.02})`; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    // Feasible region
+    ctx.fillStyle='rgba(124,106,247,0.08)';
+    ctx.fillRect(bx1,by1,bx2-bx1,by2-by1);
+    ctx.strokeStyle='rgba(124,106,247,0.4)'; ctx.lineWidth=1.5;
+    ctx.strokeRect(bx1,by1,bx2-bx1,by2-by1);
+
+    // Find x*: project objCenter into feasible box
+    const xs = clamp(objCx, bx1, bx2);
+    const ys = clamp(objCy, by1, by2);
+
+    // Determine active constraints
+    const eps=2;
+    const activeRight=Math.abs(xs-bx2)<eps, activeLeft=Math.abs(xs-bx1)<eps;
+    const activeBottom=Math.abs(ys-by2)<eps, activeTop=Math.abs(ys-by1)<eps;
+    const isInterior=!activeRight&&!activeLeft&&!activeBottom&&!activeTop;
+
+    // Draw active constraint highlights
+    [
+      {cond:activeRight, x1:bx2,y1:by1,x2:bx2,y2:by2},
+      {cond:activeLeft, x1:bx1,y1:by1,x2:bx1,y2:by2},
+      {cond:activeBottom, x1:bx1,y1:by2,x2:bx2,y2:by2},
+      {cond:activeTop, x1:bx1,y1:by1,x2:bx2,y2:by1},
+    ].forEach(c=>{
+      if(!c.cond) return;
+      ctx.beginPath(); ctx.moveTo(c.x1,c.y1); ctx.lineTo(c.x2,c.y2);
+      ctx.strokeStyle='#f76a6a'; ctx.lineWidth=3; ctx.stroke();
+    });
+
+    // x* dot
+    ctx.beginPath(); ctx.arc(xs,ys,7,0,Math.PI*2);
+    ctx.fillStyle='#f76a6a'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#f76a6a'; ctx.font='13px DM Mono';
+    ctx.fillText('x*', xs+10, ys-8);
+
+    // Draw ∇f at x*
+    const gfx=objCx-xs, gfy=objCy-ys;
+    const gfLen=Math.sqrt(gfx*gfx+gfy*gfy);
+    if (gfLen>1) {
+      const nx=gfx/gfLen*50, ny=gfy/gfLen*50;
+      ctx.beginPath(); ctx.moveTo(xs,ys); ctx.lineTo(xs+nx,ys+ny);
+      ctx.strokeStyle='#7c6af7'; ctx.lineWidth=2.5; ctx.stroke();
+      const a=Math.atan2(ny,nx);
+      ctx.beginPath(); ctx.moveTo(xs+nx,ys+ny);
+      ctx.lineTo(xs+nx-10*Math.cos(a-0.4),ys+ny-10*Math.sin(a-0.4));
+      ctx.lineTo(xs+nx-10*Math.cos(a+0.4),ys+ny-10*Math.sin(a+0.4));
+      ctx.closePath(); ctx.fillStyle='#7c6af7'; ctx.fill();
+      ctx.fillStyle='#7c6af7'; ctx.font='11px DM Mono';
+      ctx.fillText('∇f', xs+nx+4, ys+ny+4);
+    }
+
+    xsEl.textContent=`x* = (${((xs-cx0)/40).toFixed(2)}, ${(-(ys-cy0)/40).toFixed(2)})`;
+    if (isInterior) {
+      typeEl.textContent='Interior optimum — ∇f = 0 (unconstrained min inside feasible set)';
+      typeEl.className='chip-purple';
+    } else {
+      const parts=[];
+      if(activeRight) parts.push('g_right');
+      if(activeLeft) parts.push('g_left');
+      if(activeBottom) parts.push('g_bottom');
+      if(activeTop) parts.push('g_top');
+      typeEl.textContent=`Boundary optimum — A(x*)={${parts.join(',')}} — KKT: ∇f+Σμⱼ∇gⱼ=0`;
+      typeEl.className='chip-red';
+    }
+  }
+
+  [cxS,cyS].forEach(s=>s.addEventListener('input',draw));
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// Nav pill scroll tracking
+document.querySelectorAll('.pill').forEach(p=>{
+  p.addEventListener('click',()=>{
+    document.querySelectorAll('.pill').forEach(pp=>pp.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
